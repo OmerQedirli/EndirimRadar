@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>EndirimRadar</title>
+  <meta name="theme-color" content="#ffffff" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .er { font-family: "Onest Variable", "Onest", system-ui, -apple-system, sans-serif; }
+    .er-hero { background: radial-gradient(120% 140% at 85% 20%, #3a2f86 0%, #1b1f4b 45%, #12143a 100%); }
+    .er-sweep { background: conic-gradient(from 0deg, rgba(255,122,48,0) 0deg, rgba(255,122,48,0) 270deg, rgba(255,122,48,.75) 360deg); animation: er-spin 4s linear infinite; }
+    .er-blip { animation: er-blip 2s ease-in-out infinite; }
+    .er-card { transition: transform .2s, box-shadow .2s; animation: er-rise .4s ease-out backwards; }
+    @media (hover: hover) { .er-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(27,31,75,.35); } }
+    .er-pop { animation: er-pop .45s ease-out; }
+    .er-ring { animation: er-ring .6s ease-out forwards; }
+    .er-toast { animation: er-rise .25s ease-out; }
+    @keyframes er-spin { to { transform: rotate(360deg); } }
+    @keyframes er-blip { 50% { transform: scale(1.5); opacity: .6; } }
+    @keyframes er-rise { from { transform: translateY(12px); opacity: .4; } }
+    @keyframes er-pop { 40% { transform: scale(1.45); } 70% { transform: scale(.9); } }
+    @keyframes er-ring { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .er *, .er *::before { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body class="bg-[#f7f5f2] text-slate-900 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    function LucideIcon({ name, size = 20, className = "", strokeWidth = 2, ...rest }) {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (!ref.current || !window.lucide) return;
+        ref.current.innerHTML = "";
+        const iconDef = window.lucide.icons?.[name];
+        if (!iconDef) return;
+        const svg = window.lucide.createElement(iconDef);
+        svg.setAttribute("width", String(size));
+        svg.setAttribute("height", String(size));
+        svg.setAttribute("stroke-width", String(strokeWidth));
+        if (className) {
+          className.split(/\s+/).filter(Boolean).forEach((cls) => svg.classList.add(cls));
+        }
+        ref.current.appendChild(svg);
+      }, [name, size, className, strokeWidth]);
+      return <span ref={ref} className="inline-flex items-center justify-center leading-none" {...rest} />;
+    }
+
+    const CATEGORIES = [
+      { id: "all", label: "Hamısı", icon: "LayoutGrid", color: "#1b1f4b", to: "#3b3f8f" },
+      { id: "market", label: "Supermarket & Qida", icon: "ShoppingBasket", color: "#047857", to: "#22b573" },
+      { id: "tech", label: "Texnika & Elektronika", icon: "Smartphone", color: "#4338ca", to: "#7c6cf5" },
+      { id: "fashion", label: "Geyim & Ayaqqabı", icon: "Shirt", color: "#be185d", to: "#f4589b" },
+      { id: "beauty", label: "Kosmetika & Parfüm", icon: "Sparkle", color: "#db2777", to: "#f472b6" },
+      { id: "cafe", label: "Restoran & Çatdırılma", icon: "Coffee", color: "#b45309", to: "#f59e0b" },
+      { id: "home", label: "Mebel & Ev", icon: "Sofa", color: "#0f766e", to: "#14b8a6" },
+      { id: "health", label: "Aptek & Sağlamlıq", icon: "Pill", color: "#dc2626", to: "#f87171" },
+      { id: "books", label: "Kitab & Dəftərxana", icon: "BookOpen", color: "#7e22ce", to: "#a855f7" },
+      { id: "edu", label: "Təhsil & Kurslar", icon: "GraduationCap", color: "#1d4ed8", to: "#60a5fa" },
+      { id: "fun", label: "Əyləncə & Kino", icon: "Ticket", color: "#9333ea", to: "#c084fc" },
+      { id: "auto", label: "Avto & Ehtiyat", icon: "Car", color: "#334155", to: "#64748b" },
+      { id: "kids", label: "Uşaq aləmi", icon: "Baby", color: "#ea580c", to: "#fb923c" },
+      { id: "travel", label: "Səyahət & Otel", icon: "Plane", color: "#0284c7", to: "#38bdf8" },
+      { id: "bank", label: "Bank & Keşbek", icon: "Landmark", color: "#0369a1", to: "#1fa8d8" },
+    ];
+    const gradient = (c) => `linear-gradient(135deg, ${c.color}, ${c.to})`;
+
+    const greeting = () => {
+      const h = new Date(Date.now() + 4 * 3600000).getUTCHours();
+      return h < 5 ? "Gecəniz xeyrə" : h < 12 ? "Sabahınız xeyir" : h < 18 ? "Günortanız xeyir" : "Axşamınız xeyir";
+    };
+
+    function RadarDial({ count }) {
+      const blips = [[68, 26], [28, 38], [74, 68], [40, 76], [52, 18], [20, 60]].slice(0, Math.min(count, 6));
+      return (
+        <div aria-hidden="true" className="relative h-24 w-24 shrink-0 sm:h-44 sm:w-44">
+          <div className="er-sweep absolute inset-0 rounded-full" />
+          {[0, 18, 34].map((i) => (
+            <div key={i} className="absolute rounded-full border border-white/20" style={{ inset: `${i}%` }} />
+          ))}
+          {blips.map(([x, y], i) => (
+            <span
+              key={i}
+              className="er-blip absolute h-2 w-2 rounded-full bg-amber-300 sm:h-3 sm:w-3"
+              style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${i * 0.3}s`, boxShadow: "0 0 10px 2px rgba(252,211,77,.8)" }}
+            />
+          ))}
+          <span className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-500" />
+        </div>
+      );
+    }
+
+    const METROS = ["Hamısı", "28 May", "Gənclik", "Elmlər", "Azadlıq", "Nərimanov", "Nizami (Tarqovı)", "Koroğlu", "Xalqlar Dostluğu", "Əhmədli"];
+    const MONTHS = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"];
+
+    const bakuNowMs = () => Date.now() + 4 * 3600000;
+    const bakuToday = () => new Date(bakuNowMs()).toISOString().slice(0, 10);
+    const parseISO = (iso) => {
+      const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+      return Date.UTC(y, m - 1, d);
+    };
+    const endTimestampBaku = (iso) => {
+      if (iso.length > 10) {
+        const [datePart, timePart] = iso.split("T");
+        const [y, m, d] = datePart.split("-").map(Number);
+        const [hh, mm] = timePart.split(":").map(Number);
+        return Date.UTC(y, m - 1, d, hh || 23, mm || 59, 59);
+      }
+      const [y, m, d] = iso.split("-").map(Number);
+      return Date.UTC(y, m - 1, d, 23, 59, 59);
+    };
+    const isExpired = (iso) => endTimestampBaku(iso) < bakuNowMs();
+    const daysLeft = (iso) => Math.floor((endTimestampBaku(iso) - bakuNowMs()) / 86400000);
+    const formatDate = (iso) => {
+      const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+      return `${d} ${MONTHS[m - 1]}`;
+    };
+
+    const normalize = (s) =>
+      s.toLocaleLowerCase("az")
+        .replace(/ə/g, "e").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ü/g, "u")
+        .replace(/ğ/g, "g").replace(/ş/g, "s").replace(/ç/g, "c");
+
+    const SEED = [
+      {
+        id: "bravo-hiper-super-10-23-dec",
+        place: "Bravo Supermarket",
+        category: "market",
+        metro: "Bütün şəhər",
+        address: "Bakı üzrə Hiper, Super, Market və Express filialları",
+        badge: "10–23 dekabr",
+        percent: 25,
+        title: "Bravo Hiper və Super xüsusi təkliflər kataloqu",
+        desc: "10–23 dekabr tarixlərində Bravo Hiper, Super, Market və Express mağazalarında xüsusi endirim kataloqları aktivdir.",
+        startDate: "2026-12-10",
+        endDate: "2026-12-23",
+        url: "https://bravosupermarket.az/special-offers/",
+        official: true,
+        student: false,
+        tags: "bravo supermarket ərzaq qida hiper super kataloq dekabr"
+      },
+      {
+        id: "bravo-ny-26nov-31dec",
+        place: "Bravo Supermarket",
+        category: "market",
+        metro: "Bütün şəhər",
+        address: "Bakı üzrə Bravo filialları",
+        badge: "Yeni il",
+        percent: 25,
+        title: "Bravo-da Yeni il endirimləri",
+        desc: "26 noyabr – 31 dekabr 2026 tarixlərində keçərli olan Yeni il endirim kampaniyası.",
+        startDate: "2026-11-26",
+        endDate: "2026-12-31",
+        url: "https://bravosupermarket.az/special-offers/",
+        official: true,
+        student: false,
+        tags: "bravo yeni il endirim qida ərzaq dekabr"
+      },
+      {
+        id: "baku-electronics-winter-dec2026",
+        place: "Baku Electronics",
+        category: "tech",
+        metro: "Bütün şəhər",
+        address: "Bakı filialları və onlayn mağaza",
+        badge: "60%-dək",
+        percent: 60,
+        title: "Baku Electronics ilə qışa daha sərfəli hazırlaş!",
+        desc: "1–31 dekabr 2026 qış kampaniyası çərçivəsində nağd alışda 60%-dək endirim və endirimli qiyməti 18 ayadək faizsiz bölmə imkanı.",
+        startDate: "2026-12-01",
+        endDate: "2026-12-31",
+        url: "https://bakuelectronics.az/kampaniyalar",
+        official: true,
+        student: false,
+        tags: "baku electronics elektronika texnika noutbuk televizor soyuducu 18 ay"
+      }
+    ];
+    const CHECKED_AT = "2026-12-12 14:32";
+
+    function useStored(key, initial) {
+      const [value, setValue] = useState(() => {
+        try {
+          const raw = window.localStorage.getItem(key);
+          const parsed = raw ? JSON.parse(raw) : initial;
+          return Array.isArray(parsed) ? parsed : initial;
+        } catch {
+          return initial;
+        }
+      });
+      useEffect(() => {
+        try { window.localStorage.setItem(key, JSON.stringify(value)); } catch {}
+      }, [key, value]);
+      return [value, setValue];
+    }
+
+    function Chip({ active, onClick, icon, children, tone = "dark" }) {
+      const activeStyle = {
+        dark: "bg-slate-900 border-slate-900 text-white",
+        blue: "bg-blue-600 border-blue-600 text-white",
+        orange: "bg-orange-600 border-orange-600 text-white",
+        red: "bg-rose-600 border-rose-600 text-white",
+      }[tone];
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          aria-pressed={active}
+          className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${
+            active ? activeStyle : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
+          }`}
+        >
+          {icon && <LucideIcon name={icon} size={16} aria-hidden="true" />}
+          {children}
+        </button>
+      );
+    }
+
+    function Modal({ title, onClose, children }) {
+      const ref = useRef(null);
+      const closeRef = useRef(onClose);
+      closeRef.current = onClose;
+
+      useEffect(() => {
+        const previous = document.activeElement;
+        const overflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        ref.current?.focus();
+        const onKey = (e) => e.key === "Escape" && closeRef.current();
+        window.addEventListener("keydown", onKey);
+        return () => {
+          window.removeEventListener("keydown", onKey);
+          document.body.style.overflow = overflow;
+          previous?.focus?.();
+        };
+      }, []);
+
+      return (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+        >
+          <div
+            ref={ref}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className="max-h-[92vh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl focus:outline-none sm:max-w-md sm:rounded-3xl"
+          >
+            <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4">
+              <h2 className="min-w-0 text-lg font-extrabold">{title}</h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Bağla"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
+              >
+                <LucideIcon name="X" size={20} />
+              </button>
+            </div>
+            <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">{children}</div>
+          </div>
+        </div>
+      );
+    }
+
+    function ExpiryText({ iso }) {
+      const diffMs = endTimestampBaku(iso) - bakuNowMs();
+      const left = Math.floor(diffMs / 86400000);
+      if (diffMs <= 0) return <span className="font-bold text-rose-600">Vaxtı bitdi</span>;
+      if (left === 0) {
+        const hrs = Math.floor(diffMs / 3600000);
+        const mins = Math.floor((diffMs % 3600000) / 60000);
+        return (
+          <span className="inline-flex items-center gap-1.5 font-bold text-rose-600">
+            <LucideIcon name="Clock" size={15} /> Bu gün bitir · {hrs} saat {mins} dəq qalıb
+          </span>
+        );
+      }
+      return (
+        <span className={`inline-flex items-center gap-1.5 ${left <= 3 ? "font-semibold text-orange-600" : ""}`}>
+          <LucideIcon name="CalendarDays" size={15} /> Bitir: {formatDate(iso)}{left <= 7 && ` · ${left} gün qalıb`}
+        </span>
+      );
+    }
+
+    const host = (url) => {
+      try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+    };
+
+    function DealCard({ deal, saved, onSave, onOpen, index }) {
+      const cat = CATEGORIES.find((c) => c.id === deal.category) || CATEGORIES[0];
+      const [burst, setBurst] = useState(false);
+      const save = () => { setBurst(!saved); onSave(); };
+      const big = deal.badge.length <= 8;
+
+      return (
+        <article
+          className="er-card flex flex-col rounded-3xl border border-stone-200/80 bg-white"
+          style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
+        >
+          <div className="relative m-2 mb-0 overflow-hidden rounded-[1.1rem] p-4 text-white" style={{ background: gradient(cat) }}>
+            <LucideIcon
+              name={cat.icon}
+              aria-hidden="true"
+              size={120}
+              strokeWidth={1.25}
+              className="pointer-events-none absolute -bottom-7 -right-4 -rotate-12 opacity-20"
+            />
+            <div className="relative flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <h3 className="flex items-center gap-1.5 text-lg font-extrabold leading-tight">
+                  <span className="truncate">{deal.place}</span>
+                  {deal.official && <LucideIcon name="BadgeCheck" size={17} className="shrink-0" aria-label="Rəsmi mənbə" />}
+                </h3>
+                <p className="text-xs font-medium text-white/85">{cat.label}</p>
+              </div>
+              <button
+                type="button"
+                onClick={save}
+                aria-pressed={saved}
+                aria-label={saved ? "Yadda saxlananlardan sil" : "Yadda saxla"}
+                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-md"
+              >
+                {burst && saved && <span className="er-ring absolute inset-0 rounded-full border-2 border-rose-400" />}
+                <LucideIcon
+                  key={String(saved)}
+                  name="Heart"
+                  size={21}
+                  className={saved ? "er-pop fill-rose-500 text-rose-500" : "text-slate-500"}
+                />
+              </button>
+            </div>
+            <p className={`relative mt-3 font-black leading-none tracking-tight ${big ? "text-4xl" : "text-2xl"}`}>{deal.badge}</p>
+            <div className="relative mt-2 flex min-h-[22px] flex-wrap gap-1.5 text-xs font-bold">
+              {deal.student && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-blue-700">
+                  <LucideIcon name="GraduationCap" size={13} /> TələbəPlus
+                </span>
+              )}
+              {deal.percent >= 50 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2 py-0.5 text-amber-950">
+                  <LucideIcon name="Flame" size={13} /> Böyük endirim
+                </span>
+              )}
+              {deal.user && <span className="rounded-full bg-white px-2 py-0.5 text-amber-800">Şəxsi əlavə</span>}
+            </div>
+          </div>
+
+          <div className="flex-1 px-5 pt-4">
+            <p className="text-base font-bold leading-snug text-slate-900">{deal.title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">{deal.desc}</p>
+          </div>
+
+          <div aria-hidden="true" className="relative my-4">
+            <div className="mx-5 border-t-2 border-dashed border-stone-200" />
+            <span className="absolute -left-px -top-2.5 h-5 w-2.5 rounded-r-full border border-l-0 border-stone-200/80 bg-[#f7f5f2]" />
+            <span className="absolute -right-px -top-2.5 h-5 w-2.5 rounded-l-full border border-r-0 border-stone-200/80 bg-[#f7f5f2]" />
+          </div>
+
+          <div className="space-y-1.5 px-5 text-sm text-slate-600">
+            <p className="flex items-start gap-1.5">
+              <LucideIcon name="MapPin" size={15} className="mt-0.5 shrink-0" />
+              <span className="min-w-0"><b className="text-slate-800">{deal.metro}</b> · {deal.address}</span>
+            </p>
+            <p><ExpiryText iso={deal.endDate} /></p>
+            <p className="text-xs text-slate-500">
+              {deal.url ? `Mənbə: ${host(deal.url)}` : "İstifadəçi tərəfindən daxil edilib"}
+            </p>
+          </div>
+
+          <div className="p-4">
+            <button
+              type="button"
+              onClick={onOpen}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold text-white transition-transform active:scale-95"
+              style={{ background: "#1b1f4b" }}
+            >
+              Fürsəti Gör <LucideIcon name="ExternalLink" size={16} />
+            </button>
+          </div>
+        </article>
+      );
+    }
+
+    function DealModal({ deal, onClose, onDelete }) {
+      const [status, setStatus] = useState("idle");
+      const [shared, setShared] = useState("");
+      const shareText = `${deal.place}: ${deal.title} (${deal.badge}), son tarix ${formatDate(deal.endDate)}${deal.url ? `\n${deal.url}` : ""}`;
+      const share = async () => {
+        try {
+          if (navigator.share) await navigator.share({ text: shareText });
+          else { await navigator.clipboard.writeText(shareText); setShared("Mətn kopyalandı"); }
+        } catch (e) {
+          if (e?.name !== "AbortError") setShared("Paylaşmaq alınmadı");
+        }
+      };
+      const codeRef = useRef(null);
+      const copy = async () => {
+        try {
+          await navigator.clipboard.writeText(deal.code);
+          setStatus("copied");
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(codeRef.current);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          setStatus("manual");
+        }
+      };
+
+      return (
+        <Modal title={deal.place} onClose={onClose}>
+          <p className="text-2xl font-extrabold text-orange-600">{deal.badge}</p>
+          <p className="mt-1 font-bold">{deal.title}</p>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">{deal.desc}</p>
+
+          <dl className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-4 text-sm">
+            <div className="flex gap-2"><dt className="w-20 shrink-0 text-slate-500">Metro</dt><dd className="font-semibold">{deal.metro}</dd></div>
+            <div className="flex gap-2"><dt className="w-20 shrink-0 text-slate-500">Ünvan</dt><dd className="min-w-0 font-semibold">{deal.address}</dd></div>
+            <div className="flex gap-2"><dt className="w-20 shrink-0 text-slate-500">Son tarix</dt><dd className="font-semibold"><ExpiryText iso={deal.endDate} /></dd></div>
+          </dl>
+
+          {deal.code && (
+            <>
+              <p ref={codeRef} className="mt-4 select-all rounded-xl border-2 border-dashed border-slate-300 py-3 text-center font-mono text-2xl font-bold tracking-widest">{deal.code}</p>
+              <button
+                type="button"
+                onClick={copy}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-bold text-white"
+              >
+                <LucideIcon name={status === "copied" ? "Check" : "Copy"} size={17} />
+                {status === "copied" ? "Kopyalandı" : status === "manual" ? "Kod seçildi, əl ilə kopyalayın" : "Promokodu Kopyala"}
+              </button>
+            </>
+          )}
+          {deal.url && (
+            <a
+              href={deal.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-bold text-white hover:bg-blue-700"
+            >
+              <LucideIcon name="ExternalLink" size={17} /> Mənbədə aç ({host(deal.url)})
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={share}
+            className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <LucideIcon name="Share2" size={17} /> Dostlarla paylaş
+          </button>
+          <p aria-live="polite" className="mt-1 text-center text-sm text-slate-600">{shared}</p>
+          {deal.user && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 text-sm font-bold text-rose-600"
+            >
+              <LucideIcon name="Trash2" size={17} /> Təklifimi sil
+            </button>
+          )}
+        </Modal>
+      );
+    }
+
+    const EMPTY_FORM = { place: "", category: "", metro: "", address: "", badge: "", desc: "", endDate: "", url: "", student: false };
+
+    function AddDealModal({ onClose, onAdd }) {
+      const [form, setForm] = useState(EMPTY_FORM);
+      const [errors, setErrors] = useState({});
+      const [done, setDone] = useState(false);
+
+      const change = (e) => {
+        const { name, value, type, checked } = e.target;
+        setForm((f) => ({ ...f, [name]: type === "checkbox" ? checked : value }));
+        setErrors((er) => ({ ...er, [name]: undefined }));
+      };
+
+      const submit = (e) => {
+        e.preventDefault();
+        const er = {};
+        if (!form.place.trim()) er.place = "Məkanın adını yazın";
+        if (!form.category) er.category = "Kateqoriya seçin";
+        if (!form.metro) er.metro = "Metro seçin";
+        if (!form.badge.trim()) er.badge = "Endirimi yazın, məsələn: -30%";
+        if (!form.desc.trim()) er.desc = "Qısa təsvir yazın";
+        if (!form.endDate) er.endDate = "Bitmə tarixini seçin";
+        else if (isExpired(form.endDate)) er.endDate = "Tarix keçmişdə ola bilməz";
+        setErrors(er);
+        if (Object.keys(er).length) return;
+
+        const badge = form.badge.trim();
+        const pct = badge.match(/(\d{1,3})\s*%/);
+        const rawUrl = form.url.trim();
+        const cleanUrl = rawUrl && /^https?:\/\//i.test(rawUrl) ? rawUrl : "";
+        onAdd({
+          id: Date.now(),
+          place: form.place.trim(),
+          category: form.category,
+          metro: form.metro,
+          address: form.address.trim() || "Ünvan göstərilməyib",
+          badge,
+          percent: pct ? Number(pct[1]) : /1\s*\+\s*1/.test(badge) ? 50 : 0,
+          student: form.student,
+          title: "İstifadəçi təklifi",
+          desc: form.desc.trim(),
+          endDate: form.endDate,
+          url: cleanUrl,
+          user: true,
+          official: false,
+        });
+        setDone(true);
+      };
+
+      const field = (name) =>
+        `mt-1 block min-h-[44px] w-full min-w-0 rounded-xl border bg-white px-3 py-2.5 text-base focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 ${
+          errors[name] ? "border-rose-500" : "border-slate-200"
+        }`;
+      const error = (name) => errors[name] && <span className="mt-1 block text-xs font-semibold text-rose-600">{errors[name]}</span>;
+
+      if (done)
+        return (
+          <Modal title="Təklif əlavə edildi" onClose={onClose}>
+            <div className="flex flex-col items-center py-4 text-center">
+              <span className="rounded-full bg-emerald-100 p-4 text-emerald-600"><LucideIcon name="Check" size={32} /></span>
+              <p className="mt-4 text-sm text-slate-600">Endirim siyahıya əlavə olundu.</p>
+              <button type="button" onClick={onClose} className="mt-5 w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white">Siyahıya qayıt</button>
+            </div>
+          </Modal>
+        );
+
+      return (
+        <Modal title="Yeni endirim əlavə et" onClose={onClose}>
+          <form onSubmit={submit} noValidate className="space-y-4 text-sm font-semibold">
+            <label className="block">Məkanın adı
+              <input name="place" value={form.place} onChange={change} maxLength={40} className={field("place")} placeholder="Məs: Kontakt Home, Bravo" />
+              {error("place")}
+            </label>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <label className="block">Kateqoriya
+                <select name="category" value={form.category} onChange={change} className={field("category")}>
+                  <option value="">Seçin</option>
+                  {CATEGORIES.slice(1).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+                {error("category")}
+              </label>
+              <label className="block">Metro
+                <select name="metro" value={form.metro} onChange={change} className={field("metro")}>
+                  <option value="">Seçin</option>
+                  {METROS.slice(1).map((m) => <option key={m}>{m}</option>)}
+                </select>
+                {error("metro")}
+              </label>
+            </div>
+            <label className="block">Ünvan <span className="font-normal text-slate-400">(istəyə bağlı)</span>
+              <input name="address" value={form.address} onChange={change} maxLength={80} className={field("address")} placeholder="Küçə, mall, mərtəbə" />
+            </label>
+            <label className="block">Mənbə linki <span className="font-normal text-slate-400">(istəyə bağlı, https://...)</span>
+              <input name="url" value={form.url} onChange={change} maxLength={160} className={field("url")} placeholder="https://..." />
+            </label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block">Endirim
+                <input name="badge" value={form.badge} onChange={change} maxLength={18} className={field("badge")} placeholder="-30% və ya 1+1" />
+                {error("badge")}
+              </label>
+              <label className="block">Bitmə tarixi
+                <input type="date" name="endDate" value={form.endDate} min={bakuToday()} onChange={change} className={field("endDate")} />
+                {error("endDate")}
+              </label>
+            </div>
+            <label className="block">Qısa təsvir
+              <textarea name="desc" value={form.desc} onChange={change} rows={3} maxLength={160} className={field("desc")} placeholder="Endirim nəyə şamil olunur?" />
+              {error("desc")}
+            </label>
+            <label className="flex items-center gap-2.5">
+              <input type="checkbox" name="student" checked={form.student} onChange={change} className="h-5 w-5 accent-blue-600" />
+              TələbəPlus kartı ilə keçərlidir
+            </label>
+            <button type="submit" className="w-full rounded-xl bg-orange-600 py-3 font-bold text-white hover:bg-orange-700">Təklifi göndər</button>
+          </form>
+        </Modal>
+      );
+    }
+
+    function EndirimRadar() {
+      const [query, setQuery] = useState("");
+      const [category, setCategory] = useState("all");
+      const [metro, setMetro] = useState("Hamısı");
+      const [studentOnly, setStudentOnly] = useState(false);
+      const [todayOnly, setTodayOnly] = useState(false);
+      const [bigOnly, setBigOnly] = useState(false);
+      const [savedOnly, setSavedOnly] = useState(false);
+      const [sort, setSort] = useState("big");
+      const [saved, setSaved] = useStored("er-saved", []);
+      const [userDeals, setUserDeals] = useStored("er-user-deals", []);
+      const [feed, setFeed] = useState({ deals: SEED, checkedAt: CHECKED_AT });
+      const [openDeal, setOpenDeal] = useState(null);
+      const [adding, setAdding] = useState(false);
+
+      const [tick, setTick] = useState(0);
+      useEffect(() => {
+        const load = () =>
+          fetch(`./deals.json?t=${Date.now()}`, { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : Promise.reject()))
+            .then((j) => Array.isArray(j.deals) && setFeed(j))
+            .catch(() => {});
+        const onVisible = () => {
+          if (document.visibilityState === "visible") { setTick((t) => t + 1); load(); }
+        };
+        load();
+        const timer = setInterval(() => setTick((t) => t + 1), 30000);
+        const refresh = setInterval(load, 5 * 60000);
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+          clearInterval(timer);
+          clearInterval(refresh);
+          document.removeEventListener("visibilitychange", onVisible);
+        };
+      }, []);
+
+      useEffect(() => {
+        setUserDeals((prev) => {
+          const active = prev.filter((d) => !isExpired(d.endDate));
+          return active.length === prev.length ? prev : active;
+        });
+      }, [tick, setUserDeals]);
+
+      const deals = useMemo(
+        () => [...userDeals, ...feed.deals].filter(
+          (d) => !isExpired(d.endDate) && (!d.startDate || parseISO(d.startDate) <= bakuNowMs())
+        ),
+        [userDeals, feed, tick]
+      );
+
+      const upcoming = useMemo(
+        () => feed.deals
+          .filter((d) => d.startDate && parseISO(d.startDate) > bakuNowMs() && !isExpired(d.endDate))
+          .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+        [feed, tick]
+      );
+
+      const beforeCategory = useMemo(() => {
+        const words = normalize(query).split(/\s+/).filter(Boolean);
+        return deals.filter((d) => {
+          if (metro !== "Hamısı" && d.metro !== metro && d.metro !== "Bütün şəhər") return false;
+          if (studentOnly && !d.student) return false;
+          if (todayOnly && daysLeft(d.endDate) !== 0) return false;
+          if (bigOnly && d.percent < 50) return false;
+          if (savedOnly && !saved.includes(d.id)) return false;
+          const label = CATEGORIES.find((c) => c.id === d.category)?.label || "";
+          const text = normalize(
+            [d.place, d.title, d.desc, d.badge, d.metro, d.address, d.tags, label, d.student ? "TələbəPlus tələbə" : ""].join(" ")
+          );
+          return words.every((w) => text.includes(w));
+        });
+      }, [deals, query, metro, studentOnly, todayOnly, bigOnly, savedOnly, saved]);
+
+      const results = useMemo(() => {
+        const list = beforeCategory.filter((d) => category === "all" || d.category === category);
+        return list.sort((a, b) =>
+          sort === "big" ? b.percent - a.percent : endTimestampBaku(a.endDate) - endTimestampBaku(b.endDate)
+        );
+      }, [beforeCategory, category, sort]);
+
+      const hasFilters = query || category !== "all" || metro !== "Hamısı" || studentOnly || todayOnly || bigOnly || savedOnly;
+
+      const reset = () => {
+        setQuery(""); setCategory("all"); setMetro("Hamısı");
+        setStudentOnly(false); setTodayOnly(false); setBigOnly(false); setSavedOnly(false);
+      };
+
+      const [toast, setToast] = useState("");
+      useEffect(() => {
+        if (!toast) return;
+        const t = setTimeout(() => setToast(""), 2200);
+        return () => clearTimeout(t);
+      }, [toast]);
+
+      const toggleSaved = (id) =>
+        (setToast(saved.includes(id) ? "Siyahıdan çıxarıldı" : "Yadda saxlandı"), setSaved)((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+      const addDeal = (deal) => {
+        setUserDeals((list) => [deal, ...list]);
+        reset();
+      };
+
+      const savedCount = deals.filter((d) => saved.includes(d.id)).length;
+      const scrollRow = "flex gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap";
+
+      return (
+        <div className="er min-h-screen bg-[#f7f5f2] text-slate-900 antialiased">
+          <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
+              <button type="button" onClick={reset} className="mr-auto flex min-h-[44px] items-center gap-2 md:mr-2">
+                <span className="flex h-9 w-9 items-center justify-center rounded-2xl text-white shadow-lg shadow-orange-500/30" style={{ background: "linear-gradient(135deg,#ff8a3d,#e8420c)" }}>
+                  <LucideIcon name="Radar" size={22} />
+                </span>
+                <span className="text-lg font-extrabold tracking-tight min-[360px]:text-xl">Endirim<span className="text-orange-600">Radar</span></span>
+              </button>
+
+              <div className="relative order-last w-full md:order-none md:w-auto md:flex-1">
+                <LucideIcon name="Search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  aria-label="Endirim axtar"
+                  placeholder="Market, telefon, geyim, aptek, keşbek..."
+                  className="w-full rounded-xl border border-transparent bg-slate-100 py-2.5 pl-10 pr-10 text-base focus:border-blue-500 focus:bg-white focus:outline-none"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label="Axtarışı təmizlə"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-500 hover:bg-slate-200"
+                  >
+                    <LucideIcon name="X" size={16} />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSavedOnly((v) => !v)}
+                aria-pressed={savedOnly}
+                aria-label={`Yadda saxlananlar: ${savedCount}`}
+                className={`relative flex h-11 w-11 items-center justify-center rounded-xl border ${savedOnly ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-white"}`}
+              >
+                <LucideIcon name="Heart" size={20} className={savedOnly ? "fill-rose-600 text-rose-600" : "text-slate-600"} />
+                {savedCount > 0 && (
+                  <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white">
+                    {savedCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAdding(true)}
+                aria-label="Yeni Endirim Əlavə Et"
+                className="flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-3 text-sm font-bold text-white hover:bg-orange-700"
+              >
+                <LucideIcon name="Plus" size={20} />
+                <span className="hidden sm:inline">Yeni Endirim Əlavə Et</span>
+              </button>
+            </div>
+          </header>
+
+          <main className="mx-auto max-w-6xl px-4 pb-16 pt-5">
+            <div className="er-hero relative flex items-center gap-4 overflow-hidden rounded-[1.75rem] p-5 text-white sm:p-8">
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-300">
+                  <LucideIcon name="Sparkles" size={15} /> {greeting()}!
+                </p>
+                <h1 className="mt-2 text-2xl font-black leading-tight tracking-tight sm:text-4xl">
+                  Radar {deals.length} təsdiqlənmiş fürsət göstərir
+                </h1>
+                <p className="mt-2 text-sm text-indigo-100 sm:text-base">
+                  Yalnız vaxtı bitməmiş, tarixi təsdiqlənmiş Bakı kampaniyaları və yerli <code>deals.json</code> məlumatları göstərilir.
+                </p>
+                {feed.checkedAt && (
+                  <p className="mt-3 text-xs text-indigo-200">
+                    Son yoxlama: {formatDate(feed.checkedAt.slice(0, 10))}{feed.checkedAt.length > 10 && `, ${feed.checkedAt.slice(11, 16)}`}
+                  </p>
+                )}
+              </div>
+              <RadarDial count={deals.length} />
+            </div>
+
+            <section aria-label="Filtrlər" className="mt-4 space-y-2">
+              <div className="flex gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {CATEGORIES.map((c) => {
+                  const count = c.id === "all" ? beforeCategory.length : beforeCategory.filter((d) => d.category === c.id).length;
+                  const active = category === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setCategory(c.id)}
+                      aria-pressed={active}
+                      className="group flex w-[5.5rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl py-1"
+                    >
+                      <span
+                        className={`relative flex h-14 w-14 items-center justify-center rounded-2xl transition-transform group-active:scale-90 ${
+                          active ? "scale-105 text-white shadow-lg" : "border border-stone-200 bg-white"
+                        }`}
+                        style={active ? { background: gradient(c) } : { color: c.color }}
+                      >
+                        <LucideIcon name={c.icon} size={24} aria-hidden="true" />
+                        <span className={`absolute -right-1.5 -top-1 min-w-[1.25rem] rounded-full px-1 text-[11px] font-bold leading-5 ${
+                          count ? "bg-orange-600 text-white" : "bg-stone-200 text-stone-600"
+                        }`}>
+                          {count}
+                        </span>
+                      </span>
+                      <span className={`text-center text-xs leading-tight ${active ? "font-extrabold text-slate-900" : "font-semibold text-slate-600"}`}>{c.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className={scrollRow}>
+                <Chip tone="blue" icon="GraduationCap" active={studentOnly} onClick={() => setStudentOnly((v) => !v)}>Yalnız TələbəPlus</Chip>
+                <Chip tone="red" icon="Flame" active={todayOnly} onClick={() => setTodayOnly((v) => !v)}>Bu gün bitənlər</Chip>
+                <Chip tone="orange" icon="Percent" active={bigOnly} onClick={() => setBigOnly((v) => !v)}>50%+ endirim</Chip>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-slate-500">
+                  <LucideIcon name="TrainFront" size={18} /> <span className="hidden sm:inline">Metro</span>
+                </span>
+                <div className={`min-w-0 flex-1 ${scrollRow}`}>
+                  {METROS.map((m) => (
+                    <Chip key={m} active={metro === m} onClick={() => setMetro(m)}>{m}</Chip>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <div className="mb-3 mt-5 flex flex-wrap items-center justify-between gap-2">
+              <p aria-live="polite" className="text-sm font-bold">{results.length} aktiv endirim göstərilir</p>
+              <div className="flex items-center gap-3">
+                {hasFilters && (
+                  <button type="button" onClick={reset} className="flex items-center gap-1 text-sm font-semibold text-blue-700 hover:underline">
+                    <LucideIcon name="RotateCcw" size={14} /> Sıfırla
+                  </button>
+                )}
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                  aria-label="Sıralama"
+                  className="min-h-[44px] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-base font-semibold sm:text-sm"
+                >
+                  <option value="soon">Tez bitənlər</option>
+                  <option value="big">Ən böyük endirim</option>
+                </select>
+              </div>
+            </div>
+
+            {results.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {results.map((d, i) => (
+                  <DealCard
+                    key={d.id}
+                    index={i}
+                    deal={d}
+                    saved={saved.includes(d.id)}
+                    onSave={() => toggleSaved(d.id)}
+                    onOpen={() => setOpenDeal(d)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+                <LucideIcon name="SearchX" size={36} className="mx-auto text-slate-400" />
+                <p className="mt-3 font-extrabold">Bu filtr üçün hazırda təsdiqlənmiş aktiv kampaniya yoxdur</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Digər kateqoriyaya baxa, filtrləri sıfırlaya və ya öz bildiyin aktiv endirimi əlavə edə bilərsən.
+                </p>
+                <button type="button" onClick={reset} className="mt-4 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white">
+                  Filtrləri sıfırla
+                </button>
+              </div>
+            )}
+
+            {!hasFilters && upcoming.length > 0 && (
+              <section className="mt-8">
+                <h2 className="text-lg font-extrabold">Tezliklə başlayır</h2>
+                <ul className="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+                  {upcoming.map((d) => (
+                    <li key={d.id}>
+                      <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-4 hover:bg-slate-50">
+                        <span className="w-20 shrink-0 text-sm font-bold text-blue-700">{formatDate(d.startDate)}</span>
+                        <span className="min-w-0 flex-1 text-sm"><b>{d.place}</b> · {d.title}</span>
+                        <LucideIcon name="ExternalLink" size={16} className="shrink-0 text-slate-400" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {feed.sources?.length > 0 && (
+              <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+                <summary className="min-h-[28px] cursor-pointer font-bold">
+                  Mənbələr: {feed.sources.filter((x) => x.ok).length}/{feed.sources.length} aktiv
+                </summary>
+                <ul className="mt-2 space-y-1 text-slate-600">
+                  {feed.sources.map((x) => (
+                    <li key={x.place} className="flex justify-between gap-3">
+                      <span>{x.place}</span>
+                      <span className={x.ok ? "text-emerald-700" : "text-amber-700"}>
+                        {x.ok ? `${x.count} endirim` : "son yoxlamada tapılmadı"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </main>
+
+          <footer className="border-t border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">
+            EndirimRadar · Vaxtı keçmiş və təsdiqlənməmiş kampaniyalar göstərilmir; vaxtı bitənlər avtomatik gizlədilir.
+          </footer>
+
+          <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            {toast && <p className="er-toast rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-xl">{toast}</p>}
+          </div>
+
+          {openDeal && (
+            <DealModal
+              deal={openDeal}
+              onClose={() => setOpenDeal(null)}
+              onDelete={() => { setUserDeals((l) => l.filter((d) => d.id !== openDeal.id)); setOpenDeal(null); }}
+            />
+          )}
+          {adding && <AddDealModal onClose={() => setAdding(false)} onAdd={addDeal} />}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<EndirimRadar />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+name: Hourly Deals Refresh
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+jobs:
+  refresh-deals:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run hourly deals updater
+        run: python hourly_deals_updater.py
+
+      - name: Commit and push updated deals.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deals.json deals_expired.json || git add deals.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: hourly deals.json refresh"
+            git push
+          fi
