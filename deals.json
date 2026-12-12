@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-12 19:49",
+  "checkedAt": "2026-12-12 19:51",
   "refreshIntervalMinutes": 60,
   "deals": [
     {
@@ -3079,7 +3079,7 @@
     },
     {
       "place": "Bank Respublika",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
@@ -3154,7 +3154,7 @@
     },
     {
       "place": "Bank Avrasiya",
-      "ok": true,
+      "ok": false,
       "count": 1
     }
   ]
