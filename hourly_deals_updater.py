@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
-Hər 1 saatdan bir deals.json faylını yeniləyən və yoxlayan skript.
+Hər 1 saatdan bir deals.json faylını yeniləyən, mənbələri yoxlayan və bildiriş göndərən skript.
 - checkedAt vaxtını Bakı vaxtı (UTC+4) ilə yeniləyir
-- Vaxtı bitmiş (endDate < bugün) kampaniyaları ayırır / deaktiv edir
+- Vaxtı bitmiş kampaniyaları deals_expired.json faylına arxivləyir
+- Mənbələrin əlçatanlığını (HTTP status / timeout) yoxlayır
+- TELEGRAM_BOT_TOKEN və TELEGRAM_CHAT_ID təyin edilibsə, yeni/böyük endirimləri göndərir
 - Atomik şəkildə (temp fayl + os.replace) yazır
 """
 
@@ -11,32 +13,129 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 BAKU_TZ = timezone(timedelta(hours=4))
 
+CHECKABLE_SOURCES: dict[str, str] = {
+    "Bravo Supermarket": "https://bravosupermarket.az/special-offers/",
+    "Birbank (Kapital Bank)": "https://birbank.az/landings/advent-calendar",
+}
+
+
+def now_baku() -> datetime:
+    return datetime.now(BAKU_TZ)
+
 
 def validate_date(date_str: str, fallback: str) -> str:
     try:
-        datetime.strptime(date_str, "%Y-%m-%d")
-        return date_str
+        datetime.strptime(date_str[:10], "%Y-%m-%d")
+        return date_str[:10]
     except Exception:
         return fallback
 
 
-def refresh_deals(deals_file: Path, archive_file: Path | None = None) -> dict:
+def is_expired_end_date(end_date_str: str, now_dt: datetime) -> bool:
+    if not end_date_str:
+        return False
+    try:
+        end_dt = datetime.strptime(end_date_str[:10], "%Y-%m-%d").replace(
+            hour=23, minute=59, second=59, tzinfo=BAKU_TZ
+        )
+        return end_dt < now_dt
+    except ValueError:
+        return False
+
+
+def check_url_reachable(url: str, timeout: int = 10) -> bool:
+    if not url or not url.startswith(("http://", "https://")):
+        return False
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (compatible; EndirimRadarBot/1.0)",
+            "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return 200 <= resp.status < 400
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+        return False
+
+
+def send_telegram_message(text: str) -> None:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        return
+
+    api_url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = json.dumps(
+        {
+            "chat_id": chat_id,
+            "text": text,
+            "disable_web_page_preview": False,
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        api_url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            _ = resp.read()
+    except Exception as exc:
+        print(f"[Telegram xəbərdarlığı] Mesaj göndərilmədi: {exc}")
+
+
+def atomic_write_json(target: Path, data: dict) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent)
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_name, target)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+
+
+def refresh_deals(
+    deals_file: Path,
+    archive_file: Path | None = None,
+    log_file: Path | None = None,
+) -> dict:
     if not deals_file.exists():
         raise FileNotFoundError(f"Fayl tapılmadı: {deals_file}")
 
     raw = json.loads(deals_file.read_text(encoding="utf-8"))
-    now_baku = datetime.now(BAKU_TZ)
-    today_str = now_baku.strftime("%Y-%m-%d")
-    checked_at_str = now_baku.strftime("%Y-%m-%d %H:%M")
+    previous_ids = {
+        str(d.get("id", "")).strip()
+        for d in raw.get("deals", [])
+        if str(d.get("id", "")).strip()
+    }
+
+    now_dt = now_baku()
+    today_str = now_dt.strftime("%Y-%m-%d")
+    checked_at_str = now_dt.strftime("%Y-%m-%d %H:%M")
 
     seen_ids: set[str] = set()
     active_deals: list[dict] = []
     expired_deals: list[dict] = []
+    newly_added_or_big: list[dict] = []
 
     for deal in raw.get("deals", []):
         did = str(deal.get("id", "")).strip()
@@ -46,6 +145,7 @@ def refresh_deals(deals_file: Path, archive_file: Path | None = None) -> dict:
 
         start_date = validate_date(str(deal.get("startDate", today_str)), today_str)
         end_date = validate_date(str(deal.get("endDate", "2026-12-31")), "2026-12-31")
+        percent = int(deal.get("percent", 0) or 0)
 
         normalized = {
             "id": did,
@@ -54,7 +154,7 @@ def refresh_deals(deals_file: Path, archive_file: Path | None = None) -> dict:
             "metro": deal.get("metro", "Bütün şəhər"),
             "address": deal.get("address", ""),
             "badge": deal.get("badge", "Aktiv"),
-            "percent": int(deal.get("percent", 0) or 0),
+            "percent": percent,
             "title": deal.get("title", ""),
             "desc": deal.get("desc", ""),
             "startDate": start_date,
@@ -65,11 +165,14 @@ def refresh_deals(deals_file: Path, archive_file: Path | None = None) -> dict:
             "tags": deal.get("tags", ""),
         }
 
-        if end_date < today_str:
-            normalized["badge"] = "Müddəti bitib"
-            expired_deals.append(normalized)
+        if is_expired_end_date(end_date, now_dt):
+            expired_item = dict(normalized)
+            expired_item["badge"] = "Müddəti bitib"
+            expired_deals.append(expired_item)
         else:
             active_deals.append(normalized)
+            if did not in previous_ids and percent >= 30:
+                newly_added_or_big.append(normalized)
 
     counts_by_place: dict[str, int] = {}
     for d in active_deals:
@@ -82,11 +185,15 @@ def refresh_deals(deals_file: Path, archive_file: Path | None = None) -> dict:
         p = s.get("place")
         if p and p not in seen_places:
             seen_places.add(p)
-            updated_sources.append({
-                "place": p,
-                "ok": True,
-                "count": counts_by_place.get(p, 0),
-            })
+            probe_url = CHECKABLE_SOURCES.get(p, "")
+            is_ok = check_url_reachable(probe_url) if probe_url else True
+            updated_sources.append(
+                {
+                    "place": p,
+                    "ok": is_ok,
+                    "count": counts_by_place.get(p, 0),
+                }
+            )
 
     if archive_file and expired_deals:
         archive_payload = {
@@ -103,23 +210,21 @@ def refresh_deals(deals_file: Path, archive_file: Path | None = None) -> dict:
         "sources": updated_sources,
     }
     atomic_write_json(deals_file, payload)
+
+    if log_file:
+        with log_file.open("a", encoding="utf-8") as lf:
+            lf.write(f"[{checked_at_str}] Yenilendi. Aktiv say: {len(active_deals)}\n")
+
+    for item in newly_added_or_big[:5]:
+        msg = (
+            f"EndirimRadar | {item['place']} ({item['badge']})\n"
+            f"{item['title']}\n"
+            f"Bitmə tarixi: {item['endDate']}"
+            + (f"\n{item['url']}" if item.get("url") else "")
+        )
+        send_telegram_message(msg)
+
     return payload
-
-
-def atomic_write_json(target: Path, data: dict) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-            f.write("\n")
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp_name, target)
-    except Exception:
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
-        raise
 
 
 if __name__ == "__main__":
@@ -127,5 +232,9 @@ if __name__ == "__main__":
     result = refresh_deals(
         deals_file=base_dir / "deals.json",
         archive_file=base_dir / "deals_expired.json",
+        log_file=base_dir / "updater.log",
     )
-    print(f"[{result['checkedAt']}] Yeniləndi: {len(result['deals'])} aktiv qeyd, {len(result['sources'])} mənbə.")
+    print(
+        f"[{result['checkedAt']}] Yeniləndi: {len(result['deals'])} aktiv qeyd, "
+        f"{len(result['sources'])} mənbə."
+    )
