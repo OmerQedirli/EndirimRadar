@@ -97,7 +97,7 @@
       );
     }
 
-    const METROS = ["Hamısı", "28 May", "Gənclik", "Elmlər", "Azadlıq", "Nərimanov", "Nizami (Tarqovı)", "Koroğlu", "Xalqlar Dostluğu", "Əhmədli"];
+    const METROS = ["Hamısı", "28 May", "Gənclik", "Elmlər", "Azadlıq", "Nərimanov", "Nizami (Tarqovı)", "Sahil", "Bakı", "Koroğlu", "Xalqlar Dostluğu", "Əhmədli"];
     const MONTHS = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"];
 
     const bakuNowMs = () => Date.now() + 4 * 3600000;
@@ -181,7 +181,7 @@
         tags: "baku electronics elektronika texnika noutbuk televizor soyuducu 18 ay"
       }
     ];
-    const CHECKED_AT = "2026-12-12 14:32";
+    const CHECKED_AT = "2026-12-12 19:25";
 
     function useStored(key, initial) {
       const [value, setValue] = useState(() => {
@@ -441,7 +441,7 @@
               </button>
             </>
           )}
-          {deal.url && (
+          {deal.url && deal.url.trim() && (
             <a
               href={deal.url}
               target="_blank"
@@ -879,11 +879,18 @@
                 <ul className="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
                   {upcoming.map((d) => (
                     <li key={d.id}>
-                      <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-4 hover:bg-slate-50">
-                        <span className="w-20 shrink-0 text-sm font-bold text-blue-700">{formatDate(d.startDate)}</span>
-                        <span className="min-w-0 flex-1 text-sm"><b>{d.place}</b> · {d.title}</span>
-                        <LucideIcon name="ExternalLink" size={16} className="shrink-0 text-slate-400" />
-                      </a>
+                      {d.url && d.url.trim() ? (
+                        <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-4 hover:bg-slate-50">
+                          <span className="w-20 shrink-0 text-sm font-bold text-blue-700">{formatDate(d.startDate)}</span>
+                          <span className="min-w-0 flex-1 text-sm"><b>{d.place}</b> · {d.title}</span>
+                          <LucideIcon name="ExternalLink" size={16} className="shrink-0 text-slate-400" />
+                        </a>
+                      ) : (
+                        <div className="flex items-center gap-3 p-4">
+                          <span className="w-20 shrink-0 text-sm font-bold text-blue-700">{formatDate(d.startDate)}</span>
+                          <span className="min-w-0 flex-1 text-sm"><b>{d.place}</b> · {d.title}</span>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -1,0 +1,19 @@
+[
+  {
+    "id": "bravo-test-kampaniya-dec-2026",
+    "place": "Bravo Supermarket",
+    "category": "market",
+    "metro": "28 May",
+    "address": "28 Mall / Bakı filialları",
+    "badge": "-35%",
+    "percent": 35,
+    "title": "Seçilmiş məhsullarda 35% endirim",
+    "desc": "Kampaniya müddətində seçilmiş ərzaq məhsullarına şamil olunur.",
+    "startDate": "2026-12-12",
+    "endDate": "2026-12-25",
+    "url": "https://bravosupermarket.az/special-offers/",
+    "official": true,
+    "student": false,
+    "tags": "bravo 35 endirim 28 may market"
+  }
+]

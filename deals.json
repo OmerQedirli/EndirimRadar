@@ -1,7 +1,24 @@
 {
-  "checkedAt": "2026-12-12 19:37",
+  "checkedAt": "2026-12-12 19:49",
   "refreshIntervalMinutes": 60,
   "deals": [
+    {
+      "id": "bravo-test-kampaniya-dec-2026",
+      "place": "Bravo Supermarket",
+      "category": "market",
+      "metro": "28 May",
+      "address": "28 Mall / Bakı filialları",
+      "badge": "-35%",
+      "percent": 35,
+      "title": "Seçilmiş məhsullarda 35% endirim",
+      "desc": "Kampaniya müddətində seçilmiş ərzaq məhsullarına şamil olunur.",
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-25",
+      "url": "https://bravosupermarket.az/special-offers/",
+      "official": true,
+      "student": false,
+      "tags": "bravo 35 endirim 28 may market"
+    },
     {
       "id": "bravo-hiper-10-23-dec-2026",
       "place": "Bravo Supermarket",
@@ -2438,7 +2455,7 @@
     {
       "place": "Bravo Supermarket",
       "ok": true,
-      "count": 2
+      "count": 3
     },
     {
       "place": "Birbank (Kapital Bank)",
@@ -2447,597 +2464,597 @@
     },
     {
       "place": "Araz Supermarket",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "OBA Market",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Bazarstore",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Rahat Market",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Almarket",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Grandmart",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Neptun Supermarket",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Bolmart",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Spar Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Kontakt Home",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Baku Electronics",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Irşad",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Music Gallery",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Maxi.az",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Smarton",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Techbar",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "TexnoGallery",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Barkod Electronics",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Alma Store (iSpace)",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "LC Waikiki Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "DeFacto Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Zara Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Bershka Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Pull&Bear Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Stradivarius Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Massimo Dutti Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Mango Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "New Yorker Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "FLO Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Emporium",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "BrendHouse",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Sabina Perfumery & Cosmetics",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Adore Kompani",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "İdeal Parfümeriya",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Rossmann Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Golden Rose Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Yves Rocher Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "The Body Shop Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "MAC Cosmetics Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Kiko Milano Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "McDonald's Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "KFC Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Burger King Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Papa John's Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Domino's Pizza Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Fryday",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "CafeCity",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Mado Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Özsüt Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Starbucks Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Gloria Jean's Coffees",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "CoffeeMania",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Embawood",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Madeyra",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Saloğlu",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Bellona Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "İstikbal Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Doğtaş Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "JYSK Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Madam Coco Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "English Home Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Zara Home Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Zəfəran Aptek",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Buta Aptek",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Avis Aptek",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Kanon Aptek",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Focus Optika",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Sağlam Ailə",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "İnci Laboratoriyaları",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Baku Medical Plaza",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Liv Bona Dea Hospital",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Libraff",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Əli və Nino",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Bakı Kitab Mərkəzi",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Qanun Nəşriyyatı",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "TEAS Press",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Ofisait",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Antaris",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Code Academy",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Step IT Academy",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Coders Azerbaijan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Div Academy",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "British Council Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "CELT Colleges",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Kaspi Təhsil Şirkəti",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Hədəf Kursları",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Guven Nəşriyyatı / Kursları",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "CineMastercard",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Park Cinema",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Nizami Kino Mərkəzi",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Azərbaycan Dövlət Akademik Milli Dram Teatrı",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Azərbaycan Dövlət Akademik Opera və Balet Teatrı",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Heydər Əliyev Sarayı",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Bakı Kristal Zalı",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Kinderland",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "SOCAR Petroleum",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Azpetrol",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Lukoil Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Radius Təkər Mərkəzi",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Avto1",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "ERA Auto",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Performance Center",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Auto Azerbaijan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Supertoys",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Mothercare Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Chicco Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Okaidi Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Original Marines Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Happy Baby",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "CipCip.az",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "AZAL (Azərbaycan Hava Yolları)",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Buta Airways (AZAL tərkibində)",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Azərbaycan Dəmir Yolları (ADY)",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Pasha Travel",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Silk Way Travel",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Baku Holiday Travel",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Shahdag Mountain Resort",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Tufandağ Turizm Kompleksi",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Sea Breeze Resort",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
@@ -3047,12 +3064,12 @@
     },
     {
       "place": "Kapital Bank (Birbank)",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "PAŞA Bank",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
@@ -3082,7 +3099,7 @@
     },
     {
       "place": "Bank of Baku",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
@@ -3102,17 +3119,17 @@
     },
     {
       "place": "TuranBank",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "Premium Bank",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
       "place": "AFB Bank",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
@@ -3132,7 +3149,7 @@
     },
     {
       "place": "Azərbaycan Sənaye Bankı (ASB)",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {

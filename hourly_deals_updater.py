@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Hər 1 saatdan bir deals.json faylını yeniləyən, mənbələri yoxlayan və bildiriş göndərən skript.
+- sources_feed.json faylından yeni kampaniyaları deals.json-a əlavə edir
 - checkedAt vaxtını Bakı vaxtı (UTC+4) ilə yeniləyir
-- Vaxtı bitmiş kampaniyaları deals_expired.json faylına arxivləyir
+- Vaxtı bitmiş kampaniyaları deals_expired.json faylına itkisiz arxivləyir
 - Mənbələrin əlçatanlığını (HTTP status / timeout) yoxlayır
 - TELEGRAM_BOT_TOKEN və TELEGRAM_CHAT_ID təyin edilibsə, yeni/böyük endirimləri göndərir
 - Atomik şəkildə (temp fayl + os.replace) yazır
@@ -113,8 +114,37 @@ def atomic_write_json(target: Path, data: dict) -> None:
         raise
 
 
+def normalize_deal(deal: dict, today_str: str) -> dict | None:
+    did = str(deal.get("id", "")).strip()
+    if not did:
+        return None
+
+    start_date = validate_date(str(deal.get("startDate", today_str)), today_str)
+    end_date = validate_date(str(deal.get("endDate", "2026-12-31")), "2026-12-31")
+    percent = int(deal.get("percent", 0) or 0)
+
+    return {
+        "id": did,
+        "place": deal.get("place", ""),
+        "category": deal.get("category", "other"),
+        "metro": deal.get("metro", "Bütün şəhər"),
+        "address": deal.get("address", ""),
+        "badge": deal.get("badge", "Aktiv"),
+        "percent": percent,
+        "title": deal.get("title", ""),
+        "desc": deal.get("desc", ""),
+        "startDate": start_date,
+        "endDate": end_date,
+        "url": deal.get("url", ""),
+        "official": bool(deal.get("official", True)),
+        "student": bool(deal.get("student", False)),
+        "tags": deal.get("tags", ""),
+    }
+
+
 def refresh_deals(
     deals_file: Path,
+    feed_file: Path | None = None,
     archive_file: Path | None = None,
     log_file: Path | None = None,
 ) -> dict:
@@ -122,11 +152,20 @@ def refresh_deals(
         raise FileNotFoundError(f"Fayl tapılmadı: {deals_file}")
 
     raw = json.loads(deals_file.read_text(encoding="utf-8"))
+    existing_deals = raw.get("deals", [])
     previous_ids = {
         str(d.get("id", "")).strip()
-        for d in raw.get("deals", [])
+        for d in existing_deals
         if str(d.get("id", "")).strip()
     }
+
+    feed_deals: list[dict] = []
+    if feed_file and feed_file.exists():
+        feed_raw = json.loads(feed_file.read_text(encoding="utf-8"))
+        if isinstance(feed_raw, list):
+            feed_deals = feed_raw
+        elif isinstance(feed_raw, dict) and isinstance(feed_raw.get("deals"), list):
+            feed_deals = feed_raw["deals"]
 
     now_dt = now_baku()
     today_str = now_dt.strftime("%Y-%m-%d")
@@ -134,50 +173,35 @@ def refresh_deals(
 
     seen_ids: set[str] = set()
     active_deals: list[dict] = []
-    expired_deals: list[dict] = []
+    newly_expired: list[dict] = []
     newly_added_or_big: list[dict] = []
 
-    for deal in raw.get("deals", []):
-        did = str(deal.get("id", "")).strip()
-        if not did or did in seen_ids:
+    for candidate in [*feed_deals, *existing_deals]:
+        normalized = normalize_deal(candidate, today_str)
+        if not normalized:
+            continue
+        did = normalized["id"]
+        if did in seen_ids:
             continue
         seen_ids.add(did)
 
-        start_date = validate_date(str(deal.get("startDate", today_str)), today_str)
-        end_date = validate_date(str(deal.get("endDate", "2026-12-31")), "2026-12-31")
-        percent = int(deal.get("percent", 0) or 0)
-
-        normalized = {
-            "id": did,
-            "place": deal.get("place", ""),
-            "category": deal.get("category", "other"),
-            "metro": deal.get("metro", "Bütün şəhər"),
-            "address": deal.get("address", ""),
-            "badge": deal.get("badge", "Aktiv"),
-            "percent": percent,
-            "title": deal.get("title", ""),
-            "desc": deal.get("desc", ""),
-            "startDate": start_date,
-            "endDate": end_date,
-            "url": deal.get("url", ""),
-            "official": bool(deal.get("official", True)),
-            "student": bool(deal.get("student", False)),
-            "tags": deal.get("tags", ""),
-        }
-
-        if is_expired_end_date(end_date, now_dt):
+        if is_expired_end_date(normalized["endDate"], now_dt):
             expired_item = dict(normalized)
             expired_item["badge"] = "Müddəti bitib"
-            expired_deals.append(expired_item)
+            newly_expired.append(expired_item)
         else:
             active_deals.append(normalized)
-            if did not in previous_ids and percent >= 30:
+            if did not in previous_ids and normalized["percent"] >= 30:
                 newly_added_or_big.append(normalized)
 
     counts_by_place: dict[str, int] = {}
+    url_by_place: dict[str, str] = {}
     for d in active_deals:
         p = d["place"]
-        counts_by_place[p] = counts_by_place.get(p, 0) + 1
+        if p:
+            counts_by_place[p] = counts_by_place.get(p, 0) + 1
+            if d.get("url") and p not in url_by_place:
+                url_by_place[p] = d["url"]
 
     seen_places: set[str] = set()
     updated_sources: list[dict] = []
@@ -185,8 +209,8 @@ def refresh_deals(
         p = s.get("place")
         if p and p not in seen_places:
             seen_places.add(p)
-            probe_url = CHECKABLE_SOURCES.get(p, "")
-            is_ok = check_url_reachable(probe_url) if probe_url else True
+            probe_url = CHECKABLE_SOURCES.get(p) or url_by_place.get(p, "")
+            is_ok = check_url_reachable(probe_url) if probe_url else False
             updated_sources.append(
                 {
                     "place": p,
@@ -195,11 +219,28 @@ def refresh_deals(
                 }
             )
 
-    if archive_file and expired_deals:
+    if archive_file and (newly_expired or archive_file.exists()):
+        prev_archive: list[dict] = []
+        if archive_file.exists():
+            try:
+                old_arch = json.loads(archive_file.read_text(encoding="utf-8"))
+                if isinstance(old_arch.get("deals"), list):
+                    prev_archive = old_arch["deals"]
+            except Exception:
+                prev_archive = []
+
+        merged_expired: list[dict] = []
+        seen_exp_ids: set[str] = set()
+        for item in [*newly_expired, *prev_archive]:
+            eid = str(item.get("id", "")).strip()
+            if eid and eid not in seen_exp_ids:
+                seen_exp_ids.add(eid)
+                merged_expired.append(item)
+
         archive_payload = {
             "archivedAt": checked_at_str,
-            "expiredCount": len(expired_deals),
-            "deals": expired_deals,
+            "expiredCount": len(merged_expired),
+            "deals": merged_expired,
         }
         atomic_write_json(archive_file, archive_payload)
 
@@ -231,6 +272,7 @@ if __name__ == "__main__":
     base_dir = Path(__file__).resolve().parent
     result = refresh_deals(
         deals_file=base_dir / "deals.json",
+        feed_file=base_dir / "sources_feed.json",
         archive_file=base_dir / "deals_expired.json",
         log_file=base_dir / "updater.log",
     )
