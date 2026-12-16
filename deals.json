@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-15 10:30",
+  "checkedAt": "2026-12-16 06:53",
   "refreshIntervalMinutes": 60,
   "deals": [
     {
@@ -3134,7 +3134,7 @@
     },
     {
       "place": "Ziraat Bank Azərbaycan",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
