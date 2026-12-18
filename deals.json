@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-18 05:23",
+  "checkedAt": "2026-12-18 11:57",
   "refreshIntervalMinutes": 60,
   "deals": [
     {
@@ -2454,7 +2454,7 @@
   "sources": [
     {
       "place": "Bravo Supermarket",
-      "ok": false,
+      "ok": true,
       "count": 3
     },
     {
@@ -3134,7 +3134,7 @@
     },
     {
       "place": "Ziraat Bank Azərbaycan",
-      "ok": false,
+      "ok": true,
       "count": 1
     },
     {
