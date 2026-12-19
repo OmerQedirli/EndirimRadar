@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-19 14:35",
+  "checkedAt": "2026-12-19 19:46",
   "refreshIntervalMinutes": 60,
   "deals": [
     {
@@ -3084,7 +3084,7 @@
     },
     {
       "place": "AccessBank",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
