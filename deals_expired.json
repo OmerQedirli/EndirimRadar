@@ -1,0 +1,23 @@
+{
+  "archivedAt": "2026-12-24 00:31",
+  "expiredCount": 1,
+  "deals": [
+    {
+      "id": "bravo-hiper-10-23-dec-2026",
+      "place": "Bravo Supermarket",
+      "category": "market",
+      "metro": "Bütün şəhər",
+      "address": "Bakı üzrə Bravo filialları və onlayn market",
+      "badge": "Müddəti bitib",
+      "percent": 20,
+      "title": "Bravo Hiper xüsusi təkliflər",
+      "desc": "Bravo Supermarket saytında 10–23 dekabr 2026 tarixləri üzrə xüsusi təkliflər bölməsi göstərilir.",
+      "startDate": "2026-12-10",
+      "endDate": "2026-12-23",
+      "url": "https://bravosupermarket.az/special-offers/",
+      "official": true,
+      "student": false,
+      "tags": "bravo supermarket hiper xususi teklifler 10-23 dekabr erzaq"
+    }
+  ]
+}
