@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-27 00:43",
+  "checkedAt": "2026-12-27 04:30",
   "refreshIntervalMinutes": 60,
   "deals": [
     {
@@ -3110,7 +3110,7 @@
     },
     {
       "place": "Bank VTB (Azərbaycan)",
-      "ok": true,
+      "ok": false,
       "count": 1
     },
     {
